@@ -175,7 +175,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwRdMJVA-bRLA1jnYnYjlye5hxycIGT2Sc39bLbw3RvqBIW16NTVYBBNYvdcfDxZTVZ/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby8Kf9w6XlD7rjMo-lyyshfW6K55mY745cetz4RxP012GEbryt_Z5j6ZXtpQfMe60MS/exec";
     const STORAGE_KEY = "mm2026_sby_checkin_session";
 
     // Ganti nomor WhatsApp Posko / Race Director (format 628xxx tanpa + atau spasi)
@@ -845,7 +845,7 @@
       return { ok: true, distanceMeters: Math.round(dist) };
     }
 
-    async function sendToServer(pointKey, bib, lat, lng) {
+        async function sendToServer(pointKey, bib, lat, lng) {
       const normalizedPoint = (pointKey || "").toString().trim().toLowerCase();
       const cleanBib = (bib || "").toString().trim().toUpperCase();
 
@@ -855,24 +855,45 @@
         return;
       }
 
-      showStatus(`Mengirim laporan ${normalizedPoint.toUpperCase()} untuk BIB ${cleanBib}...`, "info");
+      const maxRetries = 3;
 
-      try {
-        const r = await postToScript({
-          action: "checkin",
-          bib: cleanBib,
-          point: normalizedPoint,
-          lat: lat ?? "",
-          lng: lng ?? "",
-          allowBeforeEvent: TEST_ALLOW_START_BEFORE_EVENT ? "1" : "0"
-        });
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        if (attempt === 1) {
+          showStatus(`Mengirim laporan ${normalizedPoint.toUpperCase()} untuk BIB ${cleanBib}...`, "info");
+        } else {
+          showStatus(`Antrean padat, mencoba kirim ulang otomatis (${attempt}/${maxRetries})...`, "warn");
+        }
 
-        showStatus(
-          r.message || (r.status === "success" ? "Check-in berhasil." : "Check-in gagal."),
-          r.status === "success" ? "ok" : "err"
-        );
-      } catch (err) {
-        showStatus(err.message || "Koneksi terputus ke server.", "err");
+        try {
+          const r = await postToScript({
+            action: "checkin",
+            bib: cleanBib,
+            point: normalizedPoint,
+            lat: lat ?? "",
+            lng: lng ?? "",
+            allowBeforeEvent: TEST_ALLOW_START_BEFORE_EVENT ? "1" : "0"
+          });
+
+          const isBusy = r.status !== "success" && (r.message || "").toLowerCase().includes("sibuk");
+          if (isBusy && attempt < maxRetries) {
+            const delayMs = 1500 + Math.floor(Math.random() * 2000); // Jeda acak 1.5 - 3.5 detik
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+            continue;
+          }
+
+          showStatus(
+            r.message || (r.status === "success" ? "Check-in berhasil." : "Check-in gagal."),
+            r.status === "success" ? "ok" : "err"
+          );
+          return;
+        } catch (err) {
+          if (attempt < maxRetries) {
+            const delayMs = 1500 + Math.floor(Math.random() * 2000);
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+            continue;
+          }
+          showStatus(err.message || "Koneksi terputus ke server. Silakan tekan tombol sekali lagi.", "err");
+        }
       }
     }
 
