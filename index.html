@@ -1095,8 +1095,12 @@
       const normalizedPoint = (pointKey || "").toString().trim().toLowerCase();
       const cleanBib = (bib || "").toString().trim().toUpperCase();
 
-      if (normalizedPoint === "start" && isStartLocked()) {
-        showStatus("Check-in START belum dibuka karena belum memasuki Hari H.", "warn");
+    if (normalizedPoint === "start" && isStartLocked()) {
+        const group = detectCategoryGroup();
+        const jadwalInfo = group === "500KM"
+          ? "Sabtu, 26 Desember 2026 pukul 05:00 WIB"
+          : "Minggu, 27 Desember 2026 pukul 05:00 WIB";
+        showStatus(`Check-in START kategori ${group} belum dibuka.\nJadwal mulai: ${jadwalInfo}.`, "warn");
         updateStartButtonState();
         return;
       }
