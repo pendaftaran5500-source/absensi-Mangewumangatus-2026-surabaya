@@ -45,6 +45,70 @@
     .status-err { display: block !important; background: #450a0a; border: 1px solid #ef4444; color: #fca5a5; }
     .status-info { display: block !important; background: #0c4a6e; border: 1px solid #38bdf8; color: #bae6fd; }
 
+    /* --- POP-UP WARNING / NOTIFIKASI --- */
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .popup-overlay.active { display: flex; }
+    .popup-card {
+      width: 100%;
+      max-width: 390px;
+      background: #0f172a;
+      border: 1.5px solid #ef4444;
+      border-radius: 16px;
+      padding: 22px 20px;
+      text-align: center;
+      color: #f8fafc;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+      animation: popupScaleIn 0.18s ease-out;
+    }
+    .popup-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+    }
+    .popup-title {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .popup-message {
+      margin: 0 0 18px;
+      font-size: .92rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-line;
+    }
+    .popup-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: .95rem;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    @keyframes popupScaleIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
     /* --- SLIDE DARURAT / SOS (KHUSUS 500KM) --- */
     .sos-box { margin-top: 18px; padding: 14px; border-radius: 12px; background: #2c0b12; border: 1px solid #e11d48; }
     .sos-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -174,12 +238,86 @@
     <div id="status"></div>
   </div>
 
+  <!-- POP-UP MODAL WARNING / STATUS -->
+  <div id="popupModal" class="popup-overlay" onclick="handlePopupBackdropClick(event)">
+    <div id="popupCard" class="popup-card">
+      <div id="popupIcon" class="popup-icon">!</div>
+      <h3 id="popupTitle" class="popup-title">Peringatan</h3>
+      <p id="popupMessage" class="popup-message"></p>
+      <button type="button" id="popupCloseBtn" class="popup-btn" onclick="closePopup()">Mengerti</button>
+    </div>
+  </div>
+
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzX5LGzGA2C9dIcI9WDHSy_l6C_8eyrqrYcpnUqSc2qDnVJRUD1bSLhAmK8DOZG7OdD/exec";
     const STORAGE_KEY = "mm2026_sby_checkin_session";
 
     // Ganti nomor WhatsApp Posko / Race Director (format 628xxx tanpa + atau spasi)
     const RD_EMERGENCY_WA = "6285157225790";
+
+    // --- POP-UP WARNING / NOTIFIKASI ---
+    function openPopup(msg, type = "err") {
+      const overlay = document.getElementById("popupModal");
+      const card = document.getElementById("popupCard");
+      const iconEl = document.getElementById("popupIcon");
+      const titleEl = document.getElementById("popupTitle");
+      const msgEl = document.getElementById("popupMessage");
+      const btnEl = document.getElementById("popupCloseBtn");
+      if (!overlay) return;
+
+      const styles = {
+        ok: {
+          border: "#16a34a",
+          iconBg: "rgba(22, 163, 74, 0.18)",
+          iconColor: "#4ade80",
+          iconText: "✓",
+          title: "Berhasil",
+          btnBg: "#16a34a",
+          btnText: "OK"
+        },
+        warn: {
+          border: "#eab308",
+          iconBg: "rgba(234, 179, 8, 0.18)",
+          iconColor: "#facc15",
+          iconText: "!",
+          title: "Perhatian",
+          btnBg: "#ca8a04",
+          btnText: "Mengerti"
+        },
+        err: {
+          border: "#ef4444",
+          iconBg: "rgba(239, 68, 68, 0.18)",
+          iconColor: "#f87171",
+          iconText: "!",
+          title: "Peringatan",
+          btnBg: "#dc2626",
+          btnText: "Mengerti"
+        }
+      };
+
+      const cfg = styles[type] || styles.err;
+      card.style.borderColor = cfg.border;
+      iconEl.style.background = cfg.iconBg;
+      iconEl.style.color = cfg.iconColor;
+      iconEl.textContent = cfg.iconText;
+      titleEl.textContent = cfg.title;
+      msgEl.textContent = msg;
+      btnEl.style.background = cfg.btnBg;
+      btnEl.textContent = cfg.btnText;
+
+      overlay.classList.add("active");
+    }
+
+    function closePopup() {
+      const overlay = document.getElementById("popupModal");
+      if (overlay) overlay.classList.remove("active");
+    }
+
+    function handlePopupBackdropClick(e) {
+      if (e.target && e.target.id === "popupModal") {
+        closePopup();
+      }
+    }
 
     // --- GPX (SERVER-SIDE) & START LOCK ---
     let serverGpxState = {
@@ -309,50 +447,50 @@
     }
 
     async function activateSosPanel() {
-  const sliderWrap = document.getElementById("sosSliderWrap");
-  const actionsBox = document.getElementById("sosActions");
-  const gpsStatusEl = document.getElementById("sosGpsStatus");
+      const sliderWrap = document.getElementById("sosSliderWrap");
+      const actionsBox = document.getElementById("sosActions");
+      const gpsStatusEl = document.getElementById("sosGpsStatus");
 
-  if (sliderWrap) sliderWrap.classList.add("hidden");
-  if (actionsBox) actionsBox.classList.remove("hidden");
+      if (sliderWrap) sliderWrap.classList.add("hidden");
+      if (actionsBox) actionsBox.classList.remove("hidden");
 
-  updateSosLinks("", "");
-  if (gpsStatusEl) gpsStatusEl.textContent = "Mendeteksi koordinat GPS terkini & mengirim sinyal SOS...";
+      updateSosLinks("", "");
+      if (gpsStatusEl) gpsStatusEl.textContent = "Mendeteksi koordinat GPS terkini & mengirim sinyal SOS...";
 
-  const coords = await getCurrentLocation();
-  const hasCoords = (coords.lat !== "" && coords.lng !== "");
-  const latStr = hasCoords ? Number(coords.lat).toFixed(6) : "";
-  const lngStr = hasCoords ? Number(coords.lng).toFixed(6) : "";
+      const coords = await getCurrentLocation();
+      const hasCoords = (coords.lat !== "" && coords.lng !== "");
+      const latStr = hasCoords ? Number(coords.lat).toFixed(6) : "";
+      const lngStr = hasCoords ? Number(coords.lng).toFixed(6) : "";
 
-  if (hasCoords) {
-    updateSosLinks(latStr, lngStr);
-  }
+      if (hasCoords) {
+        updateSosLinks(latStr, lngStr);
+      }
 
-  // Kirim sinyal darurat otomatis ke server (Log_SOS + Telegram Grup RD beserta info golongan darah & kontak darurat)
-  const bib = (document.getElementById("inputBIB")?.value || "").trim().toUpperCase();
-  const regId = (document.getElementById("inputRegId")?.value || "").trim();
-  let serverNotifText = "";
-  try {
-    const res = await postToScript({
-      action: "sos",
-      bib: bib,
-      regId: regId,
-      lat: latStr,
-      lng: lngStr
-    });
-    if (res && res.status === "success") {
-      serverNotifText = " Sinyal SOS otomatis terkirim ke Posko RD.";
+      // Kirim sinyal darurat otomatis ke server
+      const bib = (document.getElementById("inputBIB")?.value || "").trim().toUpperCase();
+      const regId = (document.getElementById("inputRegId")?.value || "").trim();
+      let serverNotifText = "";
+      try {
+        const res = await postToScript({
+          action: "sos",
+          bib: bib,
+          regId: regId,
+          lat: latStr,
+          lng: lngStr
+        });
+        if (res && res.status === "success") {
+          serverNotifText = " Sinyal SOS otomatis terkirim ke Posko RD.";
+        }
+      } catch (_) {}
+
+      if (gpsStatusEl) {
+        if (hasCoords) {
+          gpsStatusEl.textContent = `Koordinat GPS: ${latStr}, ${lngStr} (±${coords.accuracy || 0} m).${serverNotifText}`;
+        } else {
+          gpsStatusEl.textContent = `${coords.error || "GPS tidak aktif."}${serverNotifText} Anda tetap bisa menelepon 112 / 119 langsung.`;
+        }
+      }
     }
-  } catch (_) {}
-
-  if (gpsStatusEl) {
-    if (hasCoords) {
-      gpsStatusEl.textContent = `Koordinat GPS: ${latStr}, ${lngStr} (±${coords.accuracy || 0} m).${serverNotifText}`;
-    } else {
-      gpsStatusEl.textContent = `${coords.error || "GPS tidak aktif."}${serverNotifText} Anda tetap bisa menelepon 112 / 119 langsung.`;
-    }
-  }
-}
 
     function resetSosPanel() {
       const sliderWrap = document.getElementById("sosSliderWrap");
@@ -544,15 +682,21 @@
       }
     }
 
-    function showStatus(msg, type = "ok") {
+    function showStatus(msg, type = "ok", showAsPopup = true) {
       const box = document.getElementById("status");
-      if (!box) return;
-      box.className = "";
-      if (type === "ok") box.classList.add("status-ok");
-      else if (type === "warn") box.classList.add("status-warn");
-      else if (type === "info") box.classList.add("status-info");
-      else box.classList.add("status-err");
-      box.textContent = msg;
+      if (box) {
+        box.className = "";
+        if (type === "ok") box.classList.add("status-ok");
+        else if (type === "warn") box.classList.add("status-warn");
+        else if (type === "info") box.classList.add("status-info");
+        else box.classList.add("status-err");
+        box.textContent = msg;
+      }
+
+      // Tampilkan pop-up otomatis untuk semua warning, error, dan konfirmasi sukses
+      if (showAsPopup && (type === "warn" || type === "err" || type === "ok")) {
+        openPopup(msg, type);
+      }
     }
 
     function isStartLocked() {
@@ -845,7 +989,7 @@
       return { ok: true, distanceMeters: Math.round(dist) };
     }
 
-        async function sendToServer(pointKey, bib, lat, lng) {
+    async function sendToServer(pointKey, bib, lat, lng) {
       const normalizedPoint = (pointKey || "").toString().trim().toLowerCase();
       const cleanBib = (bib || "").toString().trim().toUpperCase();
 
@@ -861,7 +1005,7 @@
         if (attempt === 1) {
           showStatus(`Mengirim laporan ${normalizedPoint.toUpperCase()} untuk BIB ${cleanBib}...`, "info");
         } else {
-          showStatus(`Antrean padat, mencoba kirim ulang otomatis (${attempt}/${maxRetries})...`, "warn");
+          showStatus(`Antrean padat, mencoba kirim ulang otomatis (${attempt}/${maxRetries})...`, "warn", false);
         }
 
         try {
@@ -876,7 +1020,7 @@
 
           const isBusy = r.status !== "success" && (r.message || "").toLowerCase().includes("sibuk");
           if (isBusy && attempt < maxRetries) {
-            const delayMs = 1500 + Math.floor(Math.random() * 2000); // Jeda acak 1.5 - 3.5 detik
+            const delayMs = 1500 + Math.floor(Math.random() * 2000);
             await new Promise((resolve) => setTimeout(resolve, delayMs));
             continue;
           }
