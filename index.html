@@ -453,8 +453,12 @@
       return true;
     }
 
-    // Jadwal resmi Hari H (WIB +07:00)
-    const EVENT_START_DATE = new Date("2026-12-26T05:00:00+07:00");
+    // Jadwal resmi Hari H per kategori (WIB +07:00)
+    const EVENT_START_DATES = {
+      "500KM": new Date("2026-12-26T05:00:00+07:00"), // Sabtu, 26 Des 2026
+      "50KM":  new Date("2026-12-27T05:00:00+07:00"), // Minggu, 27 Des 2026
+      "5KM":   new Date("2026-12-27T05:00:00+07:00")  // Minggu, 27 Des 2026
+    };
     // Ubah ke false saat sudah siap untuk Hari H asli
     const TEST_ALLOW_START_BEFORE_EVENT = false;
 
@@ -763,9 +767,37 @@
       }
     }
 
+    function getCategoryStartDate() {
+      const group = detectCategoryGroup(); // "500KM", "50KM", atau "5KM"
+      return EVENT_START_DATES[group] || EVENT_START_DATES["500KM"];
+    }
+
     function isStartLocked() {
       if (TEST_ALLOW_START_BEFORE_EVENT) return false;
-      return new Date() < EVENT_START_DATE;
+      return new Date() < getCategoryStartDate();
+    }
+
+    function updatePointButtonsByCategory() {
+      const group = detectCategoryGroup();
+      const hide500Only = (group === "5KM" || group === "50KM");
+
+      ["btnCp1", "btnCp2", "btnCp3", "btnDnf"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", hide500Only);
+      });
+
+      const sosBox = document.getElementById("sosBox");
+      if (sosBox) {
+        sosBox.classList.toggle("hidden", group !== "500KM");
+      }
+
+      const uploadGpxBox = document.getElementById("uploadGpx500Box");
+      if (uploadGpxBox) {
+        uploadGpxBox.classList.toggle("hidden", group !== "500KM");
+      }
+
+      // Panggil di akhir updatePointButtonsByCategory (BUKAN di dalam dirinya sendiri)
+      updateStartButtonState();
     }
 
     function updateStartButtonState() {
@@ -773,11 +805,17 @@
       const startBtn = document.getElementById("btnStart");
       if (!startBtn) return;
 
+      const group = detectCategoryGroup();
       const locked = isStartLocked();
       startBtn.disabled = locked;
       startBtn.classList.toggle("disabled", locked);
-      startBtn.title = locked ? "Check-in START baru dibuka pada Hari H." : "";
+      startBtn.title = locked
+        ? (group === "500KM"
+            ? "Check-in START 500KM dibuka Sabtu, 26 Des 2026."
+            : `Check-in START ${group} dibuka Minggu, 27 Des 2026.`)
+        : "";
     }
+
 
     // --- FORM REGISTRASI & PAIRING ---
     function normalizeDobInput(val) {
