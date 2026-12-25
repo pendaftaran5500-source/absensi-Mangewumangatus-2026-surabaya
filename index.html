@@ -316,7 +316,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZL56vOcd55pn6OQNo7_6ltnX-er5ZlLI19IcKZvabsIQTz0-OMj4YRucebX6eJaga/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby5aXsqMMosaiY260172bu18WMOLrI1OGMoa0wo9wTkFTU0tXDn9um6PAsk2XizHJi7/exec";
     const STORAGE_KEY = "mm2026_sby_checkin_session";
 
     // Ganti nomor WhatsApp Posko / Race Director (format 628xxx tanpa + atau spasi)
@@ -894,10 +894,15 @@
         });
 
         if (r.status === "success" && r.category) {
-          cachedCategoryRegId = regId;
-          cachedCategoryText = String(r.category);
-          setPairFieldState(cachedCategoryText);
-          updatePointButtonsByCategory();
+  cachedCategoryRegId = regId;
+  cachedCategoryText = String(r.category);
+  setPairFieldState(cachedCategoryText);
+  updatePointButtonsByCategory();
+
+  // Munculkan pop-up Nama Peserta & Kategori
+  const namaPeserta = r.name ? r.name : "-";
+  openPopup(`ID Ditemukan!\n\nNama: ${namaPeserta}\nKategori: ${r.category}\n\nSilakan masukkan Nomor BIB Anda.`, "ok");
+}
         } else {
           setPairFieldState("");
         }
