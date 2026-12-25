@@ -219,7 +219,7 @@
     <form id="registerForm" onsubmit="handleRegisterCheckin(event)">
       <div class="form-group">
         <label for="inputRegId">ID Pendaftar</label>
-        <input id="inputRegId" type="text" placeholder="Contoh: Mm2026sby-0003" oninput="onRegIdInput()" required />
+        <input id="inputRegId" type="text" placeholder="Contoh: Mm2026sby-0009" oninput="onRegIdInput()" required />
       </div>
 
       <div class="form-group">
@@ -316,10 +316,8 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby5aXsqMMosaiY260172bu18WMOLrI1OGMoa0wo9wTkFTU0tXDn9um6PAsk2XizHJi7/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZL56vOcd55pn6OQNo7_6ltnX-er5ZlLI19IcKZvabsIQTz0-OMj4YRucebX6eJaga/exec";
     const STORAGE_KEY = "mm2026_sby_checkin_session";
-
-    // Ganti nomor WhatsApp Posko / Race Director (format 628xxx tanpa + atau spasi)
     const RD_EMERGENCY_WA = "6285157225790";
 
     // --- POP-UP WARNING / NOTIFIKASI ---
@@ -444,10 +442,7 @@
     function handleGpxClick(e, categoryLabel) {
       if (!serverGpxState.unlocked) {
         if (e && e.preventDefault) e.preventDefault();
-        showStatus(
-          `Download GPX ${categoryLabel}: ${serverGpxState.message}`,
-          "warn"
-        );
+        showStatus(`Download GPX ${categoryLabel}: ${serverGpxState.message}`, "warn");
         syncGpxFromServer();
         return false;
       }
@@ -461,11 +456,9 @@
       "5KM":   new Date("2026-12-27T05:00:00+07:00")  // Minggu, 27 Des 2026
     };
     const TEST_ALLOW_START_BEFORE_EVENT = false;
-
-    // Cross-check GPS: set true untuk mewajibkan peserta berada dalam radius tiap titik
     const GPS_CHECK_ENABLED = true;
 
-    // Sesuaikan lat, lng, dan maxDistanceMeters (dalam meter) untuk tiap titik
+    // Koordinat resmi Rodalink HR Muhammad & CP
     const CHECKIN_COORDS = {
       start:  { label: "START",  lat: -7.285781,  lng: 112.6969064, maxDistanceMeters: 500 },
       cp1:    { label: "CP 1",   lat: -7.4640655, lng: 112.4322952, maxDistanceMeters: 500 },
@@ -691,7 +684,6 @@
       if (cat.includes("50")) return "50KM";
       if (cat.includes("5km") || cat.includes("parent")) return "5KM";
 
-      // Fallback deteksi dari awalan BIB jika kategori belum terambil dari server
       const bib = (document.getElementById("inputBIB")?.value || "").trim().toUpperCase();
       const firstBib = bib.split("&")[0].trim();
       if (/^A\d+/i.test(firstBib)) return "5KM";
@@ -705,7 +697,6 @@
       const menuEl = document.getElementById("participantMenu");
       const group = detectCategoryGroup();
 
-      // Sembunyikan seluruh menu (termasuk tombol START) sampai BIB berhasil dihubungkan
       if (!isSessionActive || !group) {
         if (menuEl) menuEl.classList.add("hidden");
         return;
@@ -717,13 +708,11 @@
       const is50  = (group === "50KM");
       const is5   = (group === "5KM");
 
-      // 1. CP 1, CP 2, CP 3, dan LAPOR DNF -> HANYA untuk 500KM
       ["btnCp1", "btnCp2", "btnCp3", "btnDnf"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle("hidden", !is500);
       });
 
-      // 2. Download GPX -> HANYA untuk 5KM dan 50KM (500KM disembunyikan)
       const gpxBox = document.getElementById("gpxDownloadBox");
       const btnGpx5 = document.getElementById("btnGpx5KM");
       const btnGpx50 = document.getElementById("btnGpx50KM");
@@ -736,7 +725,6 @@
         gpxGrid.style.gridTemplateColumns = (is5 || is50) ? "1fr" : "repeat(2, 1fr)";
       }
 
-      // 3. Upload GPX & Panel SOS -> HANYA untuk 500KM
       const uploadGpxBox = document.getElementById("uploadGpx500Box");
       if (uploadGpxBox) uploadGpxBox.classList.toggle("hidden", !is500);
 
@@ -894,15 +882,13 @@
         });
 
         if (r.status === "success" && r.category) {
-  cachedCategoryRegId = regId;
-  cachedCategoryText = String(r.category);
-  setPairFieldState(cachedCategoryText);
-  updatePointButtonsByCategory();
+          cachedCategoryRegId = regId;
+          cachedCategoryText = String(r.category);
+          setPairFieldState(cachedCategoryText);
+          updatePointButtonsByCategory();
 
-  // Munculkan pop-up Nama Peserta & Kategori
-  const namaPeserta = r.name ? r.name : "-";
-  openPopup(`ID Ditemukan!\n\nNama: ${namaPeserta}\nKategori: ${r.category}\n\nSilakan masukkan Nomor BIB Anda.`, "ok");
-
+          const namaPeserta = r.name ? r.name : "-";
+          openPopup(`ID Ditemukan!\n\nNama: ${namaPeserta}\nKategori: ${r.category}\n\nSilakan masukkan Nomor BIB Anda.`, "ok");
         } else {
           setPairFieldState("");
         }
@@ -1224,7 +1210,7 @@
         return;
       }
 
-      const maxBytes = 15 * 1024 * 1024; // 15 MB
+      const maxBytes = 15 * 1024 * 1024;
       if (file.size > maxBytes) {
         showStatus("Ukuran file terlalu besar (maksimal 15 MB).", "err");
         return;
