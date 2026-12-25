@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Check-in Mangewumangatus 2026 - Surabaya</title>
-    <style>
+  <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 16px; background: #f0f5f1; color: #0f172a; }
     .container {
@@ -201,7 +201,6 @@
     .gpx-upload-desc { margin: 0 0 10px; font-size: .8rem; color: #334155; line-height: 1.4; }
     .gpx-file-input { width: 100%; padding: 8px; margin-bottom: 10px; border-radius: 8px; border: 1.5px dashed #15803d; background: #ffffff; color: #0f172a; font-size: .85rem; }
   </style>
-
 </head>
 <body>
   <div class="container">
@@ -244,58 +243,62 @@
       <button id="btnSubmitReg" type="submit" class="btn-primary">Hubungkan / Pulihkan BIB</button>
     </form>
 
-    <div class="grid-points">
-      <button id="btnStart" type="button" class="btn-point btn-start" onclick="triggerCheckin('start')">START</button>
-      <button id="btnCp1" type="button" class="btn-point" onclick="triggerCheckin('cp1')">CP 1</button>
-      <button id="btnCp2" type="button" class="btn-point" onclick="triggerCheckin('cp2')">CP 2</button>
-      <button id="btnCp3" type="button" class="btn-point" onclick="triggerCheckin('cp3')">CP 3</button>
-      <button id="btnFinish" type="button" class="btn-point btn-finish" onclick="triggerCheckin('finish')">FINISH</button>
-      <button id="btnDnf" type="button" class="btn-point btn-dnf" onclick="triggerCheckin('dnf')">LAPOR DNF</button>
-    </div>
-
-    <div class="gpx-box">
-      <div id="gpxTitle" class="gpx-title">Unduh Rute GPX (Terkunci oleh Server)</div>
-      <div class="gpx-grid">
-        <a id="btnGpx5KM" class="btn-gpx locked" href="javascript:void(0)" target="_blank" rel="noopener noreferrer" aria-disabled="true" onclick="return handleGpxClick(event, '5KM')">Download GPX 5KM</a>
-        <a id="btnGpx50KM" class="btn-gpx locked" href="javascript:void(0)" target="_blank" rel="noopener noreferrer" aria-disabled="true" onclick="return handleGpxClick(event, '50KM')">Download GPX 50KM</a>
-      </div>
-    </div>
-
-    <!-- PANEL UPLOAD GPX (KHUSUS 500KM) -->
-    <div id="uploadGpx500Box" class="gpx-upload-box hidden">
-      <div class="gpx-upload-title">📤 Upload File GPX Peserta 500KM</div>
-      <p class="gpx-upload-desc">
-        Khusus peserta 500KM. Unggah file rute/rekaman aktivitas berformat <strong>.gpx</strong> (maks. 15 MB) untuk verifikasi panitia.
-      </p>
-      <input id="inputGpx500" class="gpx-file-input" type="file" accept=".gpx,application/gpx+xml,text/xml" />
-      <button id="btnUploadGpx500" type="button" class="btn-primary" onclick="handleUploadGpx500()">
-        Upload File GPX 500KM
-      </button>
-    </div>
-
-    <!-- PANEL SLIDE DARURAT / SOS (KHUSUS 500KM) -->
-    <div id="sosBox" class="sos-box">
-      <div class="sos-header">
-        <span class="sos-title">🆘 Bantuan Darurat 500KM</span>
-        <span class="sos-badge">Polisi / Ambulans / RD</span>
-      </div>
-      <p class="sos-desc">
-        Khusus kondisi medis, kecelakaan, atau keadaan darurat di jalan. Geser tombol di bawah hingga ujung kanan untuk membuka panggilan darurat.
-      </p>
-
-      <div id="sosSliderWrap" class="sos-slider-wrap">
-        <div id="sosSliderThumb" class="sos-slider-thumb">➜</div>
-        <span class="sos-slider-label">Geser untuk Darurat (SOS)</span>
-        <input id="sosSliderRange" class="sos-slider-range" type="range" min="0" max="100" value="0" aria-label="Geser untuk membuka bantuan darurat" />
+    <!-- SELURUH MENU TERSEMBUNYI SAMPAI BIB BERHASIL DIHUBUNGKAN -->
+    <div id="participantMenu" class="hidden">
+      <div class="grid-points">
+        <button id="btnStart" type="button" class="btn-point btn-start" onclick="triggerCheckin('start')">START</button>
+        <button id="btnCp1" type="button" class="btn-point" onclick="triggerCheckin('cp1')">CP 1</button>
+        <button id="btnCp2" type="button" class="btn-point" onclick="triggerCheckin('cp2')">CP 2</button>
+        <button id="btnCp3" type="button" class="btn-point" onclick="triggerCheckin('cp3')">CP 3</button>
+        <button id="btnFinish" type="button" class="btn-point btn-finish" onclick="triggerCheckin('finish')">FINISH</button>
+        <button id="btnDnf" type="button" class="btn-point btn-dnf" onclick="triggerCheckin('dnf')">LAPOR DNF</button>
       </div>
 
-      <div id="sosActions" class="sos-actions hidden">
-        <div id="sosGpsStatus" class="sos-gps-status">Mendeteksi koordinat GPS Anda...</div>
-        <a class="btn-sos-link sos-112" href="tel:112">📞 Telepon Darurat Nasional (112)</a>
-        <a class="btn-sos-link sos-119" href="tel:119">🚑 Telepon Ambulans Medis (119)</a>
-        <a id="btnSosWaRd" class="btn-sos-link sos-rd" href="#" target="_blank" rel="noopener noreferrer">📲 Kirim Lokasi GPS ke WhatsApp RD / Posko</a>
-        <a id="btnSosMapsRs" class="btn-sos-link sos-rs" href="https://www.google.com/maps/search/IGD+Rumah+Sakit+terdekat/" target="_blank" rel="noopener noreferrer">🏥 Cari IGD / RS Terdekat di Maps</a>
-        <button type="button" class="btn-sos-close" onclick="resetSosPanel()">Tutup &amp; Kunci Kembali Panel Darurat</button>
+      <!-- UNDUH RUTE GPX (KHUSUS 5KM & 50KM) -->
+      <div id="gpxDownloadBox" class="gpx-box hidden">
+        <div id="gpxTitle" class="gpx-title">Unduh Rute GPX (Terkunci oleh Server)</div>
+        <div class="gpx-grid">
+          <a id="btnGpx5KM" class="btn-gpx locked" href="javascript:void(0)" target="_blank" rel="noopener noreferrer" aria-disabled="true" onclick="return handleGpxClick(event, '5KM')">Download GPX 5KM</a>
+          <a id="btnGpx50KM" class="btn-gpx locked" href="javascript:void(0)" target="_blank" rel="noopener noreferrer" aria-disabled="true" onclick="return handleGpxClick(event, '50KM')">Download GPX 50KM</a>
+        </div>
+      </div>
+
+      <!-- PANEL UPLOAD GPX (KHUSUS 500KM) -->
+      <div id="uploadGpx500Box" class="gpx-upload-box hidden">
+        <div class="gpx-upload-title">📤 Upload File GPX Peserta 500KM</div>
+        <p class="gpx-upload-desc">
+          Khusus peserta 500KM. Unggah file rute/rekaman aktivitas berformat <strong>.gpx</strong> (maks. 15 MB) untuk verifikasi panitia.
+        </p>
+        <input id="inputGpx500" class="gpx-file-input" type="file" accept=".gpx,application/gpx+xml,text/xml" />
+        <button id="btnUploadGpx500" type="button" class="btn-primary" onclick="handleUploadGpx500()">
+          Upload File GPX 500KM
+        </button>
+      </div>
+
+      <!-- PANEL SLIDE DARURAT / SOS (KHUSUS 500KM) -->
+      <div id="sosBox" class="sos-box hidden">
+        <div class="sos-header">
+          <span class="sos-title">🆘 Bantuan Darurat 500KM</span>
+          <span class="sos-badge">Polisi / Ambulans / RD</span>
+        </div>
+        <p class="sos-desc">
+          Khusus kondisi medis, kecelakaan, atau keadaan darurat di jalan. Geser tombol di bawah hingga ujung kanan untuk membuka panggilan darurat.
+        </p>
+
+        <div id="sosSliderWrap" class="sos-slider-wrap">
+          <div id="sosSliderThumb" class="sos-slider-thumb">➜</div>
+          <span class="sos-slider-label">Geser untuk Darurat (SOS)</span>
+          <input id="sosSliderRange" class="sos-slider-range" type="range" min="0" max="100" value="0" aria-label="Geser untuk membuka bantuan darurat" />
+        </div>
+
+        <div id="sosActions" class="sos-actions hidden">
+          <div id="sosGpsStatus" class="sos-gps-status">Mendeteksi koordinat GPS Anda...</div>
+          <a class="btn-sos-link sos-112" href="tel:112">📞 Telepon Darurat Nasional (112)</a>
+          <a class="btn-sos-link sos-119" href="tel:119">🚑 Telepon Ambulans Medis (119)</a>
+          <a id="btnSosWaRd" class="btn-sos-link sos-rd" href="#" target="_blank" rel="noopener noreferrer">📲 Kirim Lokasi GPS ke WhatsApp RD / Posko</a>
+          <a id="btnSosMapsRs" class="btn-sos-link sos-rs" href="https://www.google.com/maps/search/IGD+Rumah+Sakit+terdekat/" target="_blank" rel="noopener noreferrer">🏥 Cari IGD / RS Terdekat di Maps</a>
+          <button type="button" class="btn-sos-close" onclick="resetSosPanel()">Tutup &amp; Kunci Kembali Panel Darurat</button>
+        </div>
       </div>
     </div>
 
@@ -434,9 +437,7 @@
             message: r.message || "Unduhan GPX masih dikunci hingga jadwal pembukaan resmi."
           };
         }
-      } catch (_) {
-        // Jika offline/gagal konek, pertahankan status terkunci saat ini
-      }
+      } catch (_) {}
       updateGpxButtonState();
     }
 
@@ -459,7 +460,6 @@
       "50KM":  new Date("2026-12-27T05:00:00+07:00"), // Minggu, 27 Des 2026
       "5KM":   new Date("2026-12-27T05:00:00+07:00")  // Minggu, 27 Des 2026
     };
-    // Ubah ke false saat sudah siap untuk Hari H asli
     const TEST_ALLOW_START_BEFORE_EVENT = false;
 
     // Cross-check GPS: set true untuk mewajibkan peserta berada dalam radius tiap titik
@@ -467,7 +467,7 @@
 
     // Sesuaikan lat, lng, dan maxDistanceMeters (dalam meter) untuk tiap titik
     const CHECKIN_COORDS = {
-      start:  { label: "START",  lat: -7.4565405, lng: 112.7172868, maxDistanceMeters: 500 },
+      start:  { label: "START",  lat: -7.285781,  lng: 112.6969064, maxDistanceMeters: 500 },
       cp1:    { label: "CP 1",   lat: -7.4640655, lng: 112.4322952, maxDistanceMeters: 500 },
       cp2:    { label: "CP 2",   lat: -7.9579837, lng: 112.6377354, maxDistanceMeters: 500 },
       cp3:    { label: "CP 3",   lat: -7.6574293, lng: 112.8935112, maxDistanceMeters: 500 },
@@ -488,6 +488,7 @@
     let cachedCategoryText = "";
     let categoryDebounceTimer = null;
     let isCheckinBusy = false;
+    let isSessionActive = false;
 
     // --- SLIDE DARURAT / SOS (KHUSUS 500KM) ---
     function updateSosLinks(lat, lng) {
@@ -534,7 +535,6 @@
         updateSosLinks(latStr, lngStr);
       }
 
-      // Kirim sinyal darurat otomatis ke server
       const bib = (document.getElementById("inputBIB")?.value || "").trim().toUpperCase();
       const regId = (document.getElementById("inputRegId")?.value || "").trim();
       let serverNotifText = "";
@@ -616,6 +616,7 @@
           category: (category || "").trim()
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        isSessionActive = Boolean(payload.bib);
         renderSessionBar(payload);
       } catch (_) {}
     }
@@ -641,6 +642,7 @@
           setPairFieldState(data.category);
         }
 
+        isSessionActive = true;
         renderSessionBar(data);
         updatePointButtonsByCategory();
       } catch (_) {}
@@ -667,6 +669,7 @@
         localStorage.removeItem(STORAGE_KEY);
       } catch (_) {}
 
+      isSessionActive = false;
       cachedCategoryRegId = "";
       cachedCategoryText = "";
       document.getElementById("inputRegId").value = "";
@@ -690,31 +693,57 @@
 
       // Fallback deteksi dari awalan BIB jika kategori belum terambil dari server
       const bib = (document.getElementById("inputBIB")?.value || "").trim().toUpperCase();
-      if (/^A\d+/i.test(bib)) return "5KM";
-      if (/^B\d+/i.test(bib)) return "50KM";
-      if (/^5\d{2}/.test(bib)) return "500KM";
+      const firstBib = bib.split("&")[0].trim();
+      if (/^A\d+/i.test(firstBib)) return "5KM";
+      if (/^B\d+/i.test(firstBib)) return "50KM";
+      if (/^5\d{2}/.test(firstBib)) return "500KM";
 
-      return "500KM"; // Default tampilkan semua sebelum terdeteksi
+      return "";
     }
 
     function updatePointButtonsByCategory() {
+      const menuEl = document.getElementById("participantMenu");
       const group = detectCategoryGroup();
-      const hide500Only = (group === "5KM" || group === "50KM");
 
+      // Sembunyikan seluruh menu (termasuk tombol START) sampai BIB berhasil dihubungkan
+      if (!isSessionActive || !group) {
+        if (menuEl) menuEl.classList.add("hidden");
+        return;
+      }
+
+      if (menuEl) menuEl.classList.remove("hidden");
+
+      const is500 = (group === "500KM");
+      const is50  = (group === "50KM");
+      const is5   = (group === "5KM");
+
+      // 1. CP 1, CP 2, CP 3, dan LAPOR DNF -> HANYA untuk 500KM
       ["btnCp1", "btnCp2", "btnCp3", "btnDnf"].forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.classList.toggle("hidden", hide500Only);
+        if (el) el.classList.toggle("hidden", !is500);
       });
 
-      const sosBox = document.getElementById("sosBox");
-      if (sosBox) {
-        sosBox.classList.toggle("hidden", group !== "500KM");
+      // 2. Download GPX -> HANYA untuk 5KM dan 50KM (500KM disembunyikan)
+      const gpxBox = document.getElementById("gpxDownloadBox");
+      const btnGpx5 = document.getElementById("btnGpx5KM");
+      const btnGpx50 = document.getElementById("btnGpx50KM");
+      if (gpxBox) gpxBox.classList.toggle("hidden", is500);
+      if (btnGpx5) btnGpx5.classList.toggle("hidden", !is5);
+      if (btnGpx50) btnGpx50.classList.toggle("hidden", !is50);
+
+      const gpxGrid = gpxBox ? gpxBox.querySelector(".gpx-grid") : null;
+      if (gpxGrid) {
+        gpxGrid.style.gridTemplateColumns = (is5 || is50) ? "1fr" : "repeat(2, 1fr)";
       }
 
+      // 3. Upload GPX & Panel SOS -> HANYA untuk 500KM
       const uploadGpxBox = document.getElementById("uploadGpx500Box");
-      if (uploadGpxBox) {
-        uploadGpxBox.classList.toggle("hidden", group !== "500KM");
-      }
+      if (uploadGpxBox) uploadGpxBox.classList.toggle("hidden", !is500);
+
+      const sosBox = document.getElementById("sosBox");
+      if (sosBox) sosBox.classList.toggle("hidden", !is500);
+
+      updateStartButtonState();
     }
 
     // --- LOADING STATE & ANTI DOUBLE-TAP ---
@@ -761,43 +790,19 @@
         box.textContent = msg;
       }
 
-      // Tampilkan pop-up otomatis untuk semua warning, error, dan konfirmasi sukses
       if (showAsPopup && (type === "warn" || type === "err" || type === "ok")) {
         openPopup(msg, type);
       }
     }
 
     function getCategoryStartDate() {
-      const group = detectCategoryGroup(); // "500KM", "50KM", atau "5KM"
+      const group = detectCategoryGroup();
       return EVENT_START_DATES[group] || EVENT_START_DATES["500KM"];
     }
 
     function isStartLocked() {
       if (TEST_ALLOW_START_BEFORE_EVENT) return false;
       return new Date() < getCategoryStartDate();
-    }
-
-    function updatePointButtonsByCategory() {
-      const group = detectCategoryGroup();
-      const hide500Only = (group === "5KM" || group === "50KM");
-
-      ["btnCp1", "btnCp2", "btnCp3", "btnDnf"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle("hidden", hide500Only);
-      });
-
-      const sosBox = document.getElementById("sosBox");
-      if (sosBox) {
-        sosBox.classList.toggle("hidden", group !== "500KM");
-      }
-
-      const uploadGpxBox = document.getElementById("uploadGpx500Box");
-      if (uploadGpxBox) {
-        uploadGpxBox.classList.toggle("hidden", group !== "500KM");
-      }
-
-      // Panggil di akhir updatePointButtonsByCategory (BUKAN di dalam dirinya sendiri)
-      updateStartButtonState();
     }
 
     function updateStartButtonState() {
@@ -815,7 +820,6 @@
             : `Check-in START ${group} dibuka Minggu, 27 Des 2026.`)
         : "";
     }
-
 
     // --- FORM REGISTRASI & PAIRING ---
     function normalizeDobInput(val) {
@@ -1004,6 +1008,7 @@
           cachedCategoryRegId = regId;
           cachedCategoryText = finalCat;
 
+          isSessionActive = true;
           saveSession(regId, finalBib, bib2, finalCat);
           updatePointButtonsByCategory();
           showStatus(r.message || "BIB berhasil dihubungkan dan sesi disimpan di perangkat ini.", "ok");
@@ -1095,7 +1100,7 @@
       const normalizedPoint = (pointKey || "").toString().trim().toLowerCase();
       const cleanBib = (bib || "").toString().trim().toUpperCase();
 
-    if (normalizedPoint === "start" && isStartLocked()) {
+      if (normalizedPoint === "start" && isStartLocked()) {
         const group = detectCategoryGroup();
         const jadwalInfo = group === "500KM"
           ? "Sabtu, 26 Desember 2026 pukul 05:00 WIB"
@@ -1158,7 +1163,6 @@
         return;
       }
 
-      // Konfirmasi ganda khusus LAPOR DNF
       if (normalizedPoint === "dnf") {
         const firstConfirm = confirm(
           `PERINGATAN: Anda akan melaporkan DNF untuk BIB ${bib}.\nStatus DNF bersifat permanen dan tidak bisa dibatalkan.\n\nLanjutkan?`
