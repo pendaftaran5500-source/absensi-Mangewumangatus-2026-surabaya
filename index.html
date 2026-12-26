@@ -46,10 +46,10 @@
     }
     .btn-logout:hover { background: #166534; }
 
-    /* Form & Input */
+    /* Form & Input / Select */
     .form-group { margin-bottom: 14px; }
     label { display: block; margin-bottom: 6px; font-size: .88rem; font-weight: 600; color: #1e293b; }
-    input {
+    input, select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
@@ -60,7 +60,7 @@
       transition: .15s;
     }
     input::placeholder { color: #94a3b8; }
-    input:focus { outline: none; border-color: #15803d; box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14); }
+    input:focus, select:focus { outline: none; border-color: #15803d; box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14); }
     .bib-hint { display: block; margin-top: 6px; color: #475569; font-size: .78rem; line-height: 1.45; }
     .bib-hint code { background: #ecfdf5; color: #14532d; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
     .hidden { display: none !important; }
@@ -224,15 +224,19 @@
 
       <div class="form-group">
         <label for="inputBIB">Nomor BIB</label>
-        <input id="inputBIB" type="text" placeholder="Contoh: A01 (5KM), B01 (50KM), 555 (500KM)" oninput="updatePointButtonsByCategory()" required />
+        <select id="inputBIB" onchange="onBib1Change()" required>
+          <option value="">-- Masukkan ID Pendaftar terlebih dahulu --</option>
+        </select>
         <small class="bib-hint">
-          Kategori BIB: <strong>5KM</strong> = <code>A01–A99</code> &bull; <strong>50KM</strong> = <code>B01–B99</code> &bull; <strong>500KM</strong> = <code>500–599</code>
+          Daftar Nomor BIB yang masih tersedia muncul otomatis setelah ID Pendaftar diisi.
         </small>
       </div>
 
       <div id="groupBibPair" class="form-group hidden">
         <label for="inputBIB2">Nomor BIB Pasangan / Kedua (Pairing)</label>
-        <input id="inputBIB2" type="text" placeholder="Masukkan BIB kedua bila kategori pairing" />
+        <select id="inputBIB2">
+          <option value="">-- Pilih Nomor BIB Kedua --</option>
+        </select>
       </div>
 
       <div id="groupVerifyDob" class="form-group hidden">
@@ -482,6 +486,79 @@
     let categoryDebounceTimer = null;
     let isCheckinBusy = false;
     let isSessionActive = false;
+    let currentAvailableBibs = [];
+
+    // --- HELPER DROPDOWN BIB ---
+    function ensureSelectOption(selectEl, value, labelText) {
+      if (!selectEl || !value) return;
+      const val = String(value).trim().toUpperCase();
+      let opt = [...selectEl.options].find((o) => o.value === val);
+      if (!opt) {
+        opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = labelText || val;
+        selectEl.appendChild(opt);
+      }
+      selectEl.value = val;
+    }
+
+    function resetBibDropdowns(placeholderText = "-- Masukkan ID Pendaftar terlebih dahulu --") {
+      const sel1 = document.getElementById("inputBIB");
+      const sel2 = document.getElementById("inputBIB2");
+      currentAvailableBibs = [];
+      if (sel1) sel1.innerHTML = `<option value="">${placeholderText}</option>`;
+      if (sel2) sel2.innerHTML = `<option value="">-- Pilih Nomor BIB Kedua --</option>`;
+    }
+
+    function populateBibDropdowns(availableBibs, existingBib = "") {
+      const sel1 = document.getElementById("inputBIB");
+      currentAvailableBibs = Array.isArray(availableBibs) ? availableBibs : [];
+
+      if (sel1) {
+        sel1.innerHTML = `<option value="">-- Pilih Nomor BIB Tersedia (${currentAvailableBibs.length}) --</option>`;
+        if (existingBib) {
+          ensureSelectOption(sel1, existingBib, `${existingBib} (BIB Terdaftar Anda)`);
+        }
+        currentAvailableBibs.forEach((b) => {
+          const opt = document.createElement("option");
+          opt.value = b;
+          opt.textContent = b;
+          sel1.appendChild(opt);
+        });
+        if (existingBib) {
+          sel1.value = String(existingBib).trim().toUpperCase();
+        }
+      }
+      refreshBib2Dropdown();
+    }
+
+    function refreshBib2Dropdown() {
+      const sel1 = document.getElementById("inputBIB");
+      const sel2 = document.getElementById("inputBIB2");
+      if (!sel2) return;
+
+      const selected1 = (sel1?.value || "").trim().toUpperCase();
+      const prev2 = (sel2.value || "").trim().toUpperCase();
+      sel2.innerHTML = `<option value="">-- Pilih Nomor BIB Kedua --</option>`;
+
+      currentAvailableBibs
+        .filter((b) => b !== selected1)
+        .forEach((b) => {
+          const opt = document.createElement("option");
+          opt.value = b;
+          opt.textContent = b;
+          sel2.appendChild(opt);
+        });
+
+      if (prev2 && prev2 !== selected1 && currentAvailableBibs.includes(prev2)) {
+        sel2.value = prev2;
+      }
+    }
+
+    function onBib1Change() {
+      refreshBib2Dropdown();
+      updatePointButtonsByCategory();
+    }
 
     // --- SLIDE DARURAT / SOS (KHUSUS 500KM) ---
     function updateSosLinks(lat, lng) {
@@ -626,8 +703,8 @@
         const bib2El = document.getElementById("inputBIB2");
 
         if (regIdEl && data.regId) regIdEl.value = data.regId;
-        if (bib1El && data.bib) bib1El.value = data.bib;
-        if (bib2El && data.bib2) bib2El.value = data.bib2;
+        if (bib1El && data.bib) ensureSelectOption(bib1El, data.bib, `${data.bib} (Sesi Aktif)`);
+        if (bib2El && data.bib2) ensureSelectOption(bib2El, data.bib2, data.bib2);
 
         if (data.category) {
           cachedCategoryRegId = data.regId || "";
@@ -666,15 +743,14 @@
       cachedCategoryRegId = "";
       cachedCategoryText = "";
       document.getElementById("inputRegId").value = "";
-      document.getElementById("inputBIB").value = "";
-      document.getElementById("inputBIB2").value = "";
       document.getElementById("inputDob").value = "";
       document.getElementById("groupVerifyDob").classList.add("hidden");
+      resetBibDropdowns();
       setPairFieldState("");
       renderSessionBar(null);
       resetSosPanel();
       updatePointButtonsByCategory();
-      showStatus("Sesi dihapus. Silakan masukkan ID Pendaftar dan BIB baru.", "info");
+      showStatus("Sesi dihapus. Silakan masukkan ID Pendaftar dan pilih BIB baru.", "info");
     }
 
     // --- KATEGORI & VISIBILITAS TOMBOL ---
@@ -842,10 +918,8 @@
         const c = (categoryText || "").toString().toLowerCase();
         if (c.includes("5km") || c.includes("parent")) {
           pairLabel.textContent = "Nomor BIB Kedua (Anak / Pasangan 5KM)";
-          bib2Input.placeholder = "Masukkan BIB kedua (misal: A02)";
         } else {
           pairLabel.textContent = "Nomor BIB Pasangan / Kedua (Pairing)";
-          bib2Input.placeholder = "Masukkan BIB kedua bila kategori pairing";
         }
       }
 
@@ -860,12 +934,7 @@
         cachedCategoryRegId = "";
         cachedCategoryText = "";
         setPairFieldState("");
-        updatePointButtonsByCategory();
-        return;
-      }
-
-      if (cachedCategoryRegId.toLowerCase() === regId.toLowerCase()) {
-        setPairFieldState(cachedCategoryText);
+        resetBibDropdowns();
         updatePointButtonsByCategory();
         return;
       }
@@ -874,6 +943,8 @@
         setPairFieldState("");
         return;
       }
+
+      resetBibDropdowns("Memuat daftar BIB tersedia...");
 
       try {
         const r = await postToScript({
@@ -885,15 +956,21 @@
           cachedCategoryRegId = regId;
           cachedCategoryText = String(r.category);
           setPairFieldState(cachedCategoryText);
+          populateBibDropdowns(r.availableBibs || [], r.existingBib || "");
           updatePointButtonsByCategory();
 
           const namaPeserta = r.name ? r.name : "-";
-          openPopup(`ID Ditemukan!\n\nNama: ${namaPeserta}\nKategori: ${r.category}\n\nSilakan masukkan Nomor BIB Anda.`, "ok");
+          const infoBib = r.existingBib
+            ? `BIB Anda (${r.existingBib}) sudah terpilih otomatis. Klik Hubungkan / Pulihkan BIB.`
+            : `Silakan pilih Nomor BIB yang tersedia di daftar.`;
+          openPopup(`ID Ditemukan!\n\nNama: ${namaPeserta}\nKategori: ${r.category}\n\n${infoBib}`, "ok");
         } else {
           setPairFieldState("");
+          resetBibDropdowns("-- ID tidak ditemukan --");
         }
       } catch (_) {
         setPairFieldState("");
+        resetBibDropdowns("-- Gagal memuat daftar BIB --");
       }
     }
 
@@ -948,7 +1025,7 @@
       const dob = normalizeDobInput(dobInput?.value || "");
 
       if (!regId || !bib1) {
-        showStatus("Lengkapi ID Pendaftar dan Nomor BIB terlebih dahulu.", "err");
+        showStatus("Lengkapi ID Pendaftar dan pilih Nomor BIB terlebih dahulu.", "err");
         return;
       }
 
@@ -993,7 +1070,7 @@
             dobInput.required = false;
           }
           const finalBib = r.bib ? String(r.bib).trim().toUpperCase() : bib1;
-          if (bib1El) bib1El.value = finalBib;
+          if (bib1El) ensureSelectOption(bib1El, finalBib, `${finalBib} (BIB Anda)`);
 
           const finalCat = r.category || cachedCategoryText || detectCategoryGroup();
           cachedCategoryRegId = regId;
@@ -1150,7 +1227,7 @@
       const bib = (document.getElementById("inputBIB")?.value || "").trim().toUpperCase();
 
       if (!bib) {
-        showStatus("Masukkan atau hubungkan Nomor BIB terlebih dahulu.", "err");
+        showStatus("Pilih atau hubungkan Nomor BIB terlebih dahulu.", "err");
         return;
       }
 
@@ -1195,7 +1272,7 @@
       const btn = document.getElementById("btnUploadGpx500");
 
       if (!bib) {
-        showStatus("Masukkan atau hubungkan Nomor BIB 500KM terlebih dahulu sebelum upload GPX.", "err");
+        showStatus("Pilih atau hubungkan Nomor BIB 500KM terlebih dahulu sebelum upload GPX.", "err");
         return;
       }
 
